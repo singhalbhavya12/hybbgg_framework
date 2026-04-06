@@ -4,23 +4,16 @@ Train BDT classifier on MC samples.
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import GradientBoostingClassifier
-from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import roc_auc_score, roc_curve
-import pickle
+from sklearn.metrics import roc_auc_score
 import logging
+
+from src.training.base_trainer import BaseTrainer
 
 logger = logging.getLogger(__name__)
 
 
-class BDTTrainer:
+class BDTTrainer(BaseTrainer):
     """Train and evaluate BDT classifier."""
-    
-    def __init__(self, random_state: int = 42):
-        self.random_state = random_state
-        self.model = None
-        self.scaler = StandardScaler()
-        self.feature_columns = None
-        self.metrics_history = {}
     
     def train(self, 
              train_data: dict,
@@ -152,24 +145,3 @@ class BDTTrainer:
         }).sort_values('importance', ascending=False)
         
         return importance_df.head(top_n)
-    
-    def save(self, filepath: str):
-        """Save model and scaler."""
-        checkpoint = {
-            'model': self.model,
-            'scaler': self.scaler,
-            'feature_columns': self.feature_columns,
-        }
-        with open(filepath, 'wb') as f:
-            pickle.dump(checkpoint, f)
-        print(f"Model saved to {filepath}")
-    
-    def load(self, filepath: str):
-        """Load model and scaler."""
-        with open(filepath, 'rb') as f:
-            checkpoint = pickle.load(f)
-        self.model = checkpoint['model']
-        self.scaler = checkpoint['scaler']
-        self.feature_columns = checkpoint['feature_columns']
-        print(f"Model loaded from {filepath}")
-        

@@ -3,17 +3,16 @@ Apply trained classifier to data and save to ROOT files.
 """
 import pandas as pd
 import numpy as np
-from typing import Dict, List
+from typing import List
 
-from src.training.bdt_trainer import BDTTrainer
+from src.training.base_trainer import BaseTrainer
 
 
 class Inferencer:
     """Apply classifier to samples and prepare output."""
     
     def __init__(self, model_path: str):
-        self.trainer = BDTTrainer()
-        self.trainer.load(model_path)
+        self.trainer = BaseTrainer.from_checkpoint(model_path)
     
     def apply_classifier(self, 
                         df: pd.DataFrame,
@@ -35,7 +34,7 @@ class Inferencer:
     def add_classifier_score(self,
                             df: pd.DataFrame,
                             feature_columns: List[str],
-                            score_name: str = 'bdt_score') -> pd.DataFrame:
+                            score_name: str = 'classifier_score') -> pd.DataFrame:
         """
         Add classifier score to dataframe.
         

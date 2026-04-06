@@ -1,6 +1,6 @@
 """
-Training pipeline with flexible command-line arguments.
-Supports running specific years, background processes, and analysis steps.
+Training pipeline for NMSSM HY -> bbγγ analysis (Run 3).
+Supports running specific eras, background processes, and analysis steps.
 """
 import sys
 import argparse
@@ -11,13 +11,13 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.config import (
     PARQUET_PATHS, OUTPUT_DIR, FEATURE_COLUMNS, RANDOM_STATE, BDT_PARAMS,
-    AVAILABLE_YEARS, BACKGROUND_PROCESSES
+    AVAILABLE_ERAS, BACKGROUND_PROCESSES
 )
-from src.config.physics_properties import BACKGROUNDS
+from src.config.physics_info import BACKGROUNDS
 from src.training.data_loader_multi_year import MultiYearDataLoader
 from src.training.bdt_trainer import BDTTrainer
 from src.training.inference import Inferencer
-from src.utils.root_writer_flexible import FlexibleROOTWriter
+from src.utils.root_writer import ROOTWriter
 
 logging.basicConfig(
     level=logging.INFO,
@@ -29,21 +29,21 @@ logger = logging.getLogger(__name__)
 def create_parser():
     """Create command-line argument parser."""
     parser = argparse.ArgumentParser(
-        description='HEP ML Analysis Framework - Multi-year training with flexible options',
+        description='NMSSM HY->bbγγ ML Analysis Framework — Run 3',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Train on all years with all backgrounds
-  python run_training.py --train --data all --bkg all
+  # Train on all eras with all backgrounds
+  python run_training.py --train --eras all --bkg all
 
-  # Train only on 2018 with specific backgrounds
-  python run_training.py --train --data 2018 --bkg ggF VBF ttH
+  # Train only on 2022 postEE with specific backgrounds
+  python run_training.py --train --eras 2022_postEE --bkg ggF VBF ttH
 
-  # Run complete pipeline for 2017-2018
-  python run_training.py --full --data 2017 2018
+  # Run complete pipeline for 2022+2023
+  python run_training.py --full --eras 2022_preEE 2022_postEE 2023_preBPix 2023_postBPix
 
   # Only inference on data
-  python run_training.py --inference --data 2016 2017 2018 --model model.pkl
+  python run_training.py --inference --eras 2022_preEE 2022_postEE --model model.pkl
 
   # Check available parquet files
   python run_training.py --check-paths
@@ -52,7 +52,7 @@ Examples:
     
     # Main pipeline options
     parser.add_argument('--train', action='store_true',
-                       help='Train BDT model')
+                       help='Train classifier model')
     parser.add_argument('--inference', action='store_true',
                        help='Apply trained model to data')
     parser.add_argument('--full', action='store_true',
@@ -60,10 +60,13 @@ Examples:
     parser.add_argument('--check-paths', action='store_true',
                        help='Verify parquet file accessibility')
     
-    # Year/Era options
-    parser.add_argument('--data', nargs='+', default=['all'],
-                       choices=AVAILABLE_YEARS + ['all'],
-                       help='Year(s) to process (default: all)')
+    # Era options
+    parser.add_argument('--eras', nargs='+', default=['all'],
+                       choices=AVAILABLE_ERAS + ['all'],
+                       help='Era(s) to process (default: all)')
+    # Keep --data as alias for backward compatibility
+    parser.add_argument('--data', nargs='+', default=None,
+                       help=argparse.SUPPRESS)
     
     # Background process options
     parser.add_argument('--bkg', nargs='+', default=['all'],
@@ -113,11 +116,12 @@ def main():
     if args.verbose:
         logging.getLogger().setLevel(logging.DEBUG)
     
-    # Process year arguments
-    if 'all' in args.data:
-        years = AVAILABLE_YEARS
+    # Process era arguments (support --data as alias for --eras)
+    era_input = args.data if args.data is not None else args.eras
+    if 'all' in era_input:
+        eras = AVAILABLE_ERAS
     else:
-        years = args.data
+        eras = era_input
     
     # Process background arguments
     if 'all' in args.bkg:
@@ -126,9 +130,9 @@ def main():
         bkg_processes = args.bkg
     
     print("\n" + "="*70)
-    print("HEP ML ANALYSIS FRAMEWORK - MULTI-YEAR TRAINING")
+    print("NMSSM HY->bbγγ ML ANALYSIS — RUN 3")
     print("="*70)
-    print(f"Years: {years}")
+    print(f"Eras: {eras}")
     print(f"Background processes: {bkg_processes if bkg_processes else 'all available'}")
     print(f"Physics weights: {args.apply_physics_weights}")
     print("="*70)
@@ -159,7 +163,7 @@ def main():
         
         # Load MC
         mc_df = loader.combine_years_mc(
-            years=years,
+            years=eras,
             feature_columns=FEATURE_COLUMNS,
             apply_physics_weights=args.apply_physics_weights,
             add_engineered_features=True,
@@ -222,27 +226,27 @@ def main():
         
         inferencer = Inferencer(args.model)
         
-        for year in years:
-            print(f"\nProcessing data for {year}...")
+        for era in eras:
+            print(f"\nProcessing data for {era}...")
             
             data_df = loader.load_data_year(
-                year, FEATURE_COLUMNS,
+                era, FEATURE_COLUMNS,
                 add_engineered_features=True
             )
             
             if len(data_df) == 0:
-                print(f"  No data for {year}")
+                print(f"  No data for {era}")
                 continue
             
-            data_df['bdt_score'] = inferencer.apply_classifier(
+            data_df['classifier_score'] = inferencer.apply_classifier(
                 data_df, FEATURE_COLUMNS
             )
             
             # Write output
-            output_base = Path(args.output_dir) / 'outputs_by_year'
-            FlexibleROOTWriter.write_dataframe_by_category(
-                data_df, output_base, year,
-                columns=FEATURE_COLUMNS + ['label', 'weight', 'bdt_score', 'year', 'process']
+            output_path = Path(args.output_dir) / f'output_{era}.root'
+            ROOTWriter.write_dataframe(
+                data_df, str(output_path),
+                columns=FEATURE_COLUMNS + ['label', 'weight', 'classifier_score', 'year', 'process']
             )
             
             print(f"  ✓ Processed {len(data_df)} events")

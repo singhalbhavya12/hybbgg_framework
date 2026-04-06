@@ -1,9 +1,10 @@
 """
-Main configuration file - imports paths and physics properties from separate modules.
+Main configuration file for NMSSM HY -> bbγγ analysis (Run 3).
+Imports paths and physics properties from separate modules.
 """
 from pathlib import Path
 from src.config.parquet_paths import PARQUET_PATHS
-from src.config.physics_properties import (
+from src.config.physics_info import (
     LUMINOSITY, SIGNAL, BACKGROUNDS,
     get_lumi, get_signal_xsec, get_bkg_xsec, get_bkg_br
 )
@@ -14,9 +15,18 @@ from src.config.physics_properties import (
 OUTPUT_DIR = Path("data/output")
 
 # ============================================================
-# YEARS/ERAS TO PROCESS
+# ERAS TO PROCESS (Run 3)
 # ============================================================
-AVAILABLE_YEARS = ['2016', '2017', '2018']
+AVAILABLE_ERAS = [
+    '2022_preEE', '2022_postEE',
+    '2023_preBPix', '2023_postBPix',
+    '2024',
+    # '2025',  # data-taking in progress
+    # '2026',  # future
+]
+
+# Keep backward-compatible alias
+AVAILABLE_YEARS = AVAILABLE_ERAS
 
 # ============================================================
 # FEATURE COLUMNS
@@ -43,9 +53,7 @@ BDT_PARAMS = {
 # ============================================================
 # BACKGROUND PROCESSES TO USE
 # ============================================================
-# By default use all available backgrounds
+# By default use all available backgrounds per era
 BACKGROUND_PROCESSES = {
-    '2016': list(BACKGROUNDS['2016'].keys()),
-    '2017': list(BACKGROUNDS['2017'].keys()),
-    '2018': list(BACKGROUNDS['2018'].keys()),
+    era: list(BACKGROUNDS[era].keys()) for era in AVAILABLE_ERAS
 }

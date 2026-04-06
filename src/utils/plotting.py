@@ -125,7 +125,7 @@ class ClassifierVisualizer:
         ax.hist(bkg_scores, bins=bins, alpha=0.6, label='Background',
                weights=bkg_weights, color='blue', density=True)
         
-        ax.set_xlabel('BDT Score', fontsize=12)
+        ax.set_xlabel('Classifier Score', fontsize=12)
         ax.set_ylabel('Normalized Count', fontsize=12)
         ax.set_title('Classifier Score Distribution', fontsize=14, fontweight='bold')
         ax.legend(fontsize=11)

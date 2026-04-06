@@ -9,7 +9,7 @@ from pathlib import Path
 from sklearn.model_selection import train_test_split
 
 from src.features.feature_engineering import HiggsAnalysisFeatures
-from src.config.physics_properties import (
+from src.config.physics_info import (
     get_lumi, get_signal_xsec, get_bkg_xsec, get_bkg_br
 )
 
