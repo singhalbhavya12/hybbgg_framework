@@ -13,9 +13,6 @@ LUMINOSITY = {
     '2022_postEE':  26.67,   # fb^-1 (placeholder — update with final value)
     '2023_preBPix': 17.79,   # fb^-1 (placeholder — update with final value)
     '2023_postBPix': 9.53,   # fb^-1 (placeholder — update with final value)
-    '2024':          0.0,    # fb^-1 (TODO: update when available)
-    '2025':          0.0,    # fb^-1 (TODO: data-taking in progress)
-    '2026':          0.0,    # fb^-1 (TODO: future)
 }
 
 # ============================================================

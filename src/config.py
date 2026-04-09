@@ -3,7 +3,10 @@ Main configuration file for NMSSM HY -> bbγγ analysis (Run 3).
 Imports paths and physics properties from separate modules.
 """
 from pathlib import Path
-from src.config.parquet_paths import PARQUET_PATHS
+from src.config.parquet_paths import (
+    PARQUET_PATHS, AVAILABLE_ERAS, BACKGROUND_PROCESSES as BKG_PROCESS_LIST,
+    get_signal_path,
+)
 from src.config.physics_info import (
     LUMINOSITY, SIGNAL, BACKGROUNDS,
     get_lumi, get_signal_xsec, get_bkg_xsec, get_bkg_br
@@ -17,13 +20,8 @@ OUTPUT_DIR = Path("data/output")
 # ============================================================
 # ERAS TO PROCESS (Run 3)
 # ============================================================
-AVAILABLE_ERAS = [
-    '2022_preEE', '2022_postEE',
-    '2023_preBPix', '2023_postBPix',
-    '2024',
-    # '2025',  # data-taking in progress
-    # '2026',  # future
-]
+# Imported from parquet_paths: AVAILABLE_ERAS
+# Currently: ['2022_preEE', '2022_postEE', '2023_preBPix', '2023_postBPix']
 
 # Keep backward-compatible alias
 AVAILABLE_YEARS = AVAILABLE_ERAS
